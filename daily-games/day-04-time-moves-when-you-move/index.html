@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>TIME MOVES WHEN YOU MOVE — One Prompt Arcade</title>
+<meta name="description" content="2D neon bullet-hell where bullets freeze in mid-air whenever you stop moving. Play free in browser!" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://mert-filinta-dev.github.io/one-prompt-arcade/daily-games/day-04-time-moves-when-you-move/" />
+<meta property="og:title" content="TIME MOVES WHEN YOU MOVE — Neon Chrono Bullet-Hell" />
+<meta property="og:description" content="Day 4 of @OnePromptArcade: Stop moving to freeze 100+ neon bullets in mid-air. Play instantly in browser!" />
+<meta property="og:image" content="https://mert-filinta-dev.github.io/one-prompt-arcade/daily-games/day-04-time-moves-when-you-move/cover.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@OnePromptArcade" />
+<meta name="twitter:title" content="TIME MOVES WHEN YOU MOVE — Play Free in Browser" />
+<meta name="twitter:description" content="2D neon bullet-hell where bullets freeze in mid-air whenever you stop moving. Built from 1 sentence!" />
+<meta name="twitter:image" content="https://mert-filinta-dev.github.io/one-prompt-arcade/daily-games/day-04-time-moves-when-you-move/cover.png" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #040610; color: #f2f6ff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  .rule-banner {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 245, 212, 0.14);
+    border: 1px solid rgba(0, 245, 212, 0.65);
+    color: #5efce8; padding: 8px 20px; border-radius: 999px;
+    font-weight: 900; font-size: 15px; letter-spacing: 1.4px;
+    text-transform: uppercase; pointer-events: none; z-index: 6;
+    box-shadow: 0 0 26px rgba(0, 245, 212, 0.3);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .rule-banner.frozen {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: #7dd3fc;
+    color: #e0f2fe;
+    box-shadow: 0 0 36px rgba(56, 189, 248, 0.65);
+  }
+
+  #hud {
+    position: fixed; top: 18px; left: 24px; right: 24px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 5;
+  }
+  .hud-col { display: flex; flex-direction: column; gap: 7px; }
+  .hud-right { align-items: flex-end; }
+  .pill {
+    background: rgba(8, 13, 30, 0.82);
+    border: 1px solid rgba(0, 245, 212, 0.38);
+    padding: 8px 16px; border-radius: 999px;
+    font-weight: 800; letter-spacing: 0.6px;
+    box-shadow: 0 0 20px rgba(0, 245, 212, 0.14);
+    backdrop-filter: blur(6px);
+  }
+  .score-txt { font-size: 24px; color: #00f5d4; text-shadow: 0 0 14px rgba(0, 245, 212, 0.65); }
+  .combo-txt { font-size: 18px; color: #ffbe0b; text-shadow: 0 0 12px rgba(255, 190, 11, 0.7); }
+  .time-txt { font-size: 19px; color: #38bdf8; border-color: rgba(56, 189, 248, 0.55); }
+  .hp-txt { font-size: 17px; color: #ff4d94; border-color: rgba(255, 77, 148, 0.5); }
+
+  #overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px;
+    background: radial-gradient(circle at center, rgba(8, 14, 34, 0.86), rgba(3, 5, 12, 0.96));
+    z-index: 10; text-align: center; padding: 24px;
+  }
+  #overlay.hidden { display: none; }
+  h1 {
+    font-size: clamp(34px, 6vw, 68px); font-weight: 900; letter-spacing: 1.5px;
+    background: linear-gradient(90deg, #38bdf8, #00f5d4, #ffbe0b, #ff2e88);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(0, 245, 212, 0.35));
+  }
+  .sub { font-size: clamp(16px, 2.1vw, 21px); color: #bed0f7; max-width: 610px; line-height: 1.48; }
+  .sub b { color: #5efce8; }
+  button.play-btn {
+    margin-top: 10px; padding: 15px 44px; font-size: 22px; font-weight: 900;
+    letter-spacing: 1.5px; color: #040814; background: linear-gradient(135deg, #00f5d4, #38bdf8);
+    border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 0 34px rgba(0, 245, 212, 0.65);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  button.play-btn:hover { transform: scale(1.06); box-shadow: 0 0 48px rgba(0, 245, 212, 0.92); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="rule-banner" id="ruleBanner">❄️ STOP MOVING = BULLETS FREEZE IN MID-AIR ❄️</div>
+
+<div id="hud">
+  <div class="hud-col">
+    <div class="pill score-txt" id="scoreEl">SCORE: 0</div>
+    <div class="pill combo-txt" id="comboEl">GRAZE COMBO x1</div>
+  </div>
+  <div class="hud-col hud-right">
+    <div class="pill time-txt" id="timeEl">TIME FLOW: 100%</div>
+    <div class="pill hp-txt" id="hpEl">NOVA: READY [SPACE / CLICK] • ♥♥♥</div>
+  </div>
+</div>
+
+<div id="overlay">
+  <h1 id="titleEl">TIME MOVES WHEN YOU MOVE</h1>
+  <p class="sub" id="descEl">
+    <b>Stop moving</b> to freeze 100+ neon bullets dead in mid-air.<br>
+    <b>Move</b> (WASD / Arrows / Drag) to flow time &amp; auto-fire Chrono Blades.<br>
+    Graze past frozen bullets to charge your <b>Chrono Shatter Nova</b> (Space / Click)!
+  </p>
+  <button class="play-btn" id="startBtn">ENTER CHRONO ARENA</button>
+</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const SHOWCASE = params.get('showcase') === '1';
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('scoreEl');
+  const comboEl = document.getElementById('comboEl');
+  const timeEl = document.getElementById('timeEl');
+  const hpEl = document.getElementById('hpEl');
+  const ruleBanner = document.getElementById('ruleBanner');
+  const overlay = document.getElementById('overlay');
+  const titleEl = document.getElementById('titleEl');
+  const descEl = document.getElementById('descEl');
+  const startBtn = document.getElementById('startBtn');
+
+  let W = innerWidth, H = innerHeight;
+  function resize() {
+    W = canvas.width = innerWidth;
+    H = canvas.height = innerHeight;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  // Web Audio Synth SFX
+  let ac = null;
+  function ensureAudio() {
+    if (SHOWCASE) return;
+    if (!ac) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) ac = new Ctx();
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+  }
+  function sfx(freq, endFreq, dur, type = 'sine', gainVal = 0.08) {
+    if (!ac || SHOWCASE) return;
+    try {
+      const t = ac.currentTime;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+      g.gain.setValueAtTime(gainVal, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + dur);
+    } catch (_) {}
+  }
+
+  // Input state
+  const keys = {};
+  const pointer = { active: false, x: W / 2, y: H / 2, lastX: W / 2, lastY: H / 2 };
+  addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') { e.preventDefault(); triggerNova(); }
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    pointer.active = true;
+    pointer.x = pointer.lastX = e.clientX;
+    pointer.y = pointer.lastY = e.clientY;
+    if (running && player.nova >= 100) triggerNova();
+  });
+  canvas.addEventListener('pointermove', e => {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+  });
+  addEventListener('pointerup', () => { pointer.active = false; });
+
+  // Game Entities
+  let running = false;
+  let clock = 0;
+  let score = 0;
+  let combo = 1;
+  let comboTimer = 0;
+  let timeScale = 1;
+  let freezeFlash = 0;
+  let shake = 0;
+  let wasFrozen = false;
+
+  const player = {
+    x: W / 2, y: H / 2, vx: 0, vy: 0, r: 13,
+    hp: 3, invuln: 0, fireCd: 0, nova: 100, trail: []
+  };
+
+  let enemies = [];
+  let bullets = [];
+  let blades = [];
+  let particles = [];
+  let popups = [];
+  let shockwaves = [];
+
+  const PALETTE = ['#ff2e88', '#ffbe0b', '#a855f7', '#ff6b35'];
+
+  function addPopup(x, y, text, color = '#00f5d4', size = 21) {
+    popups.push({ x, y, text, color, size, life: 1.0 });
+  }
+
+  function burst(x, y, color, count = 16, speed = 280) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.25 + Math.random() * 0.85) * speed;
+      particles.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        r: 2 + Math.random() * 3.8, color, life: 0.45 + Math.random() * 0.45, maxLife: 0.9
+      });
+    }
+  }
+
+  function spawnEnemy(angleOverride) {
+    const a = angleOverride !== undefined ? angleOverride : Math.random() * Math.PI * 2;
+    const dist = Math.min(W, H) * (0.31 + Math.random() * 0.13);
+    const cx = Math.max(90, Math.min(W - 90, W / 2 + Math.cos(a) * dist * 1.25));
+    const cy = Math.max(100, Math.min(H - 90, H / 2 + Math.sin(a) * dist * 0.85));
+    const kind = Math.floor(Math.random() * 3); // 0: spiral, 1: ring burst, 2: aimed fan
+    enemies.push({
+      x: cx, y: cy, r: 22, hp: 5, maxHp: 5,
+      kind, phase: Math.random() * Math.PI * 2,
+      cd: 0.25 + Math.random() * 0.5,
+      orbitDir: Math.random() < 0.5 ? 1 : -1,
+      color: PALETTE[kind % PALETTE.length]
+    });
+  }
+
+  function fireEnemyPattern(e) {
+    if (e.kind === 0) {
+      // Twin spiral arms
+      for (let arm = 0; arm < 3; arm++) {
+        const ang = e.phase + (arm * Math.PI * 2) / 3;
+        const spd = 235;
+        bullets.push({
+          x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          r: 6.5, color: '#ff2e88', grazed: false
+        });
+      }
+      e.phase += 0.34 * e.orbitDir;
+      e.cd = 0.22;
+    } else if (e.kind === 1) {
+      // 12-bullet neon ring
+      const n = 12;
+      for (let i = 0; i < n; i++) {
+        const ang = e.phase + (i * Math.PI * 2) / n;
+        const spd = 205;
+        bullets.push({
+          x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          r: 6, color: '#ffbe0b', grazed: false
+        });
+      }
+      e.phase += 0.2;
+      e.cd = 1.05;
+    } else {
+      // 5-way aimed plasma fan
+      const base = Math.atan2(player.y - e.y, player.x - e.x);
+      for (let k = -2; k <= 2; k++) {
+        const ang = base + k * 0.17;
+        const spd = 265 - Math.abs(k) * 14;
+        bullets.push({
+          x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          r: 7, color: '#a855f7', grazed: false
+        });
+      }
+      e.cd = 0.95;
+    }
+  }
+
+  function triggerNova() {
+    if (!running || player.nova < 100) return;
+    player.nova = 0;
+    shake = 18;
+    shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 310, color: '#00f5d4', life: 1 });
+    sfx(740, 110, 0.35, 'sawtooth', 0.14);
+
+    let shattered = 0;
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      const d = Math.hypot(b.x - player.x, b.y - player.y);
+      if (d <= 310) {
+        burst(b.x, b.y, b.color, 6, 190);
+        bullets.splice(i, 1);
+        shattered++;
+      }
+    }
+    const pts = Math.max(150, shattered * 45 * combo);
+    score += pts;
+    addPopup(player.x, player.y - 34, `💥 CHRONO SHATTER x${shattered}! +${pts}`, '#ffbe0b', 25);
+  }
+
+  function initGame() {
+    score = SHOWCASE ? 4850 : 0;
+    combo = SHOWCASE ? 7 : 1;
+    comboTimer = SHOWCASE ? 4 : 0;
+    clock = 0;
+    timeScale = 1;
+    player.x = W / 2;
+    player.y = H / 2;
+    player.vx = 0; player.vy = 0;
+    player.hp = 3; player.invuln = 0;
+    player.nova = SHOWCASE ? 86 : 100;
+    player.trail = [];
+    enemies = []; bullets = []; blades = []; particles = []; popups = []; shockwaves = [];
+
+    const initialEnemies = SHOWCASE ? 5 : 3;
+    for (let i = 0; i < initialEnemies; i++) {
+      spawnEnemy((i * Math.PI * 2) / initialEnemies + 0.35);
+    }
+
+    if (SHOWCASE) {
+      // Pre-populate 85 mid-flight neon bullets in dramatic geometric rings so frame 0 is pure spectacle
+      enemies.forEach((e, idx) => {
+        const rings = 3;
+        for (let r = 1; r <= rings; r++) {
+          const rad = r * 78;
+          const cnt = 6;
+          for (let k = 0; k < cnt; k++) {
+            const ang = (k * Math.PI * 2) / cnt + r * 0.38 + idx;
+            const bx = e.x + Math.cos(ang) * rad;
+            const by = e.y + Math.sin(ang) * rad;
+            if (Math.hypot(bx - player.x, by - player.y) > 92) {
+              bullets.push({
+                x: bx, y: by,
+                vx: Math.cos(ang) * 215,
+                vy: Math.sin(ang) * 215,
+                r: 6.5,
+                color: PALETTE[(idx + r) % PALETTE.length],
+                grazed: false
+              });
+            }
+          }
+        }
+      });
+      shockwaves.push({ x: player.x, y: player.y, r: 45, maxR: 220, color: '#00f5d4', life: 0.85 });
+    }
+
+    running = true;
+    overlay.classList.add('hidden');
+  }
+
+  // Smart Auto-Pilot for ?showcase=1: alternates crisp high-speed dodges with dramatic dead-stop bullet freezes!
+  let aiTargetAngle = 0.4;
+  function updateShowcaseAI(dt) {
+    // Cycle every 3.0s: 1.75s high-speed weave -> 1.25s dramatic dead-stop bullet freeze!
+    const cycle = clock % 3.0;
+    const freezePhase = cycle >= 1.75;
+
+    if (freezePhase) {
+      player.vx *= Math.pow(0.0005, dt);
+      player.vy *= Math.pow(0.0005, dt);
+      if (Math.hypot(player.vx, player.vy) < 8) {
+        player.vx = 0; player.vy = 0;
+      }
+      return;
+    }
+
+    // Choose safest high-action tangential vector weaving around bullets & arena center
+    let avoidX = 0, avoidY = 0;
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
+      const dx = player.x - b.x, dy = player.y - b.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < 150 * 150 && d2 > 1) {
+        const d = Math.sqrt(d2);
+        const w = (150 - d) / 150;
+        // Steer perpendicular + away so we GRAZE bullets dramatically without hitting them!
+        avoidX += (dx / d) * w * 2.1 + (-dy / d) * w * 1.2;
+        avoidY += (dy / d) * w * 2.1 + (dx / d) * w * 1.2;
+      }
+    }
+    aiTargetAngle += dt * 1.35;
+    const orbitX = W / 2 + Math.cos(aiTargetAngle) * Math.min(W, H) * 0.24 - player.x;
+    const orbitY = H / 2 + Math.sin(aiTargetAngle * 1.4) * Math.min(W, H) * 0.20 - player.y;
+    const olen = Math.hypot(orbitX, orbitY) || 1;
+
+    let tx = (orbitX / olen) * 1.15 + avoidX;
+    let ty = (orbitY / olen) * 1.15 + avoidY;
+    const mag = Math.hypot(tx, ty) || 1;
+    const maxSpd = 430;
+    player.vx += ((tx / mag) * maxSpd - player.vx) * Math.min(1, dt * 12);
+    player.vy += ((ty / mag) * maxSpd - player.vy) * Math.min(1, dt * 12);
+
+    // Trigger visually explosive Chrono Shatter Nova when charged & surrounded!
+    if (player.nova >= 100 && bullets.length > 28) {
+      triggerNova();
+    }
+  }
+
+  function updatePlayerInput(dt) {
+    if (SHOWCASE) {
+      updateShowcaseAI(dt);
+      return;
+    }
+    let ix = 0, iy = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+
+    const maxSpd = 410;
+    if (ix !== 0 || iy !== 0) {
+      const m = Math.hypot(ix, iy);
+      player.vx = (ix / m) * maxSpd;
+      player.vy = (iy / m) * maxSpd;
+    } else if (pointer.active) {
+      const dx = pointer.x - player.x;
+      const dy = pointer.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) {
+        const spd = Math.min(maxSpd, dist * 7.5);
+        player.vx = (dx / dist) * spd;
+        player.vy = (dy / dist) * spd;
+      } else {
+        player.vx = 0; player.vy = 0;
+      }
+    } else {
+      player.vx *= Math.pow(0.0008, dt);
+      player.vy *= Math.pow(0.0008, dt);
+      if (Math.hypot(player.vx, player.vy) < 10) { player.vx = 0; player.vy = 0; }
+    }
+  }
+
+  function update(dt) {
+    if (!running) return;
+    clock += dt;
+
+    updatePlayerInput(dt);
+
+    player.x = Math.max(36, Math.min(W - 36, player.x + player.vx * dt));
+    player.y = Math.max(66, Math.min(H - 36, player.y + player.vy * dt));
+
+    const speedRatio = Math.min(1, Math.hypot(player.vx, player.vy) / 360);
+    const targetScale = speedRatio < 0.05 ? 0.012 : (0.08 + speedRatio * 0.92);
+    timeScale += (targetScale - timeScale) * Math.min(1, dt * 18);
+
+    const isFrozen = timeScale < 0.08;
+    if (isFrozen && !wasFrozen) {
+      freezeFlash = 1;
+      shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 135, color: '#38bdf8', life: 0.85 });
+      addPopup(player.x, player.y - 28, '❄️ TIME FROZEN!', '#7dd3fc', 23);
+      sfx(520, 220, 0.14, 'triangle', 0.07);
+    }
+    wasFrozen = isFrozen;
+    freezeFlash = Math.max(0, freezeFlash - dt * 2.8);
+    shake = Math.max(0, shake - dt * 36);
+    if (player.invuln > 0) player.invuln -= dt;
+
+    // Trail
+    if (speedRatio > 0.15) {
+      player.trail.push({ x: player.x, y: player.y, life: 0.32 });
+    }
+    for (let i = player.trail.length - 1; i >= 0; i--) {
+      player.trail[i].life -= dt;
+      if (player.trail[i].life <= 0) player.trail.splice(i, 1);
+    }
+
+    // Player auto-fires Chrono Blades ONLY while moving (time flowing!)
+    player.fireCd -= dt * timeScale;
+    if (player.fireCd <= 0 && enemies.length > 0 && timeScale > 0.25) {
+      let nearest = enemies[0], bestD = Infinity;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) { bestD = d; nearest = e; }
+      }
+      const ang = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      blades.push({
+        x: player.x, y: player.y,
+        vx: Math.cos(ang) * 760, vy: Math.sin(ang) * 760,
+        ang, r: 9
+      });
+      player.fireCd = 0.19;
+      sfx(880, 1240, 0.06, 'sine', 0.04);
+    }
+
+    const wDt = dt * timeScale;
+
+    // Enemies
+    const desiredEnemies = Math.min(6, 3 + Math.floor(score / 2200));
+    if (enemies.length < desiredEnemies && Math.random() < dt * 1.4) {
+      spawnEnemy();
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      // Subtle orbital drift in world-time
+      const ca = Math.atan2(e.y - H / 2, e.x - W / 2) + wDt * 0.28 * e.orbitDir;
+      const rad = Math.hypot(e.x - W / 2, e.y - H / 2);
+      e.x = Math.max(70, Math.min(W - 70, W / 2 + Math.cos(ca) * rad));
+      e.y = Math.max(90, Math.min(H - 70, H / 2 + Math.sin(ca) * rad));
+
+      e.cd -= wDt;
+      if (e.cd <= 0 && bullets.length < 220) {
+        fireEnemyPattern(e);
+      }
+    }
+
+    // Player Chrono Blades (move in flow time)
+    for (let i = blades.length - 1; i >= 0; i--) {
+      const bl = blades[i];
+      bl.x += bl.vx * wDt;
+      bl.y += bl.vy * wDt;
+      if (bl.x < -40 || bl.x > W + 40 || bl.y < -40 || bl.y > H + 40) {
+        blades.splice(i, 1);
+        continue;
+      }
+      let hit = false;
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        if (Math.hypot(bl.x - e.x, bl.y - e.y) < e.r + bl.r) {
+          e.hp -= 1;
+          hit = true;
+          burst(bl.x, bl.y, '#00f5d4', 7, 180);
+          if (e.hp <= 0) {
+            shake = Math.max(shake, 12);
+            burst(e.x, e.y, e.color, 26, 340);
+            shockwaves.push({ x: e.x, y: e.y, r: 14, maxR: 130, color: e.color, life: 1 });
+            const pts = 250 * combo;
+            score += pts;
+            addPopup(e.x, e.y, `+${pts}`, '#00f5d4', 24);
+            sfx(260, 70, 0.24, 'square', 0.1);
+            enemies.splice(j, 1);
+            spawnEnemy();
+          }
+          break;
+        }
+      }
+      if (hit) blades.splice(i, 1);
+    }
+
+    // Enemy Bullets (FREEZE when player stops!)
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * wDt;
+      b.y += b.vy * wDt;
+
+      if (b.x < -50 || b.x > W + 50 || b.y < -50 || b.y > H + 50) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      const d = Math.hypot(b.x - player.x, b.y - player.y);
+      // Graze detection!
+      if (!b.grazed && d < player.r + b.r + 28 && d >= player.r + b.r - 1) {
+        b.grazed = true;
+        combo = Math.min(25, combo + 1);
+        comboTimer = 4.0;
+        player.nova = Math.min(100, player.nova + 12);
+        score += 35 * combo;
+        burst((b.x + player.x) / 2, (b.y + player.y) / 2, '#ffbe0b', 5, 130);
+        if (combo % 3 === 0) {
+          addPopup(player.x, player.y - 24, `⚡ GRAZE x${combo}!`, '#ffbe0b', 19);
+        }
+        sfx(980 + combo * 35, 1400, 0.05, 'sine', 0.045);
+      }
+
+      // Hit detection (showcase is invincible so 15s clip never interrupts)
+      if (!SHOWCASE && player.invuln <= 0 && d < player.r + b.r - 3) {
+        bullets.splice(i, 1);
+        player.hp -= 1;
+        player.invuln = 1.4;
+        combo = 1;
+        shake = 16;
+        burst(player.x, player.y, '#ff2e88', 24, 320);
+        shockwaves.push({ x: player.x, y: player.y, r: 15, maxR: 180, color: '#ff2e88', life: 1 });
+        sfx(180, 45, 0.32, 'sawtooth', 0.14);
+        if (player.hp <= 0) {
+          running = false;
+          titleEl.textContent = `SHATTERED — SCORE ${score.toLocaleString()}`;
+          descEl.innerHTML = `You reached a <b>Graze Multiplier</b> before impact.<br>Stop moving anytime to freeze every bullet in mid-air!`;
+          startBtn.textContent = 'PLAY AGAIN';
+          overlay.classList.remove('hidden');
+          return;
+        }
+      }
+    }
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 1;
+    }
+
+    // Particles, shockwaves & popups run in REAL time so freeze effects stay ultra-juicy!
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= 0.94; p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const s = shockwaves[i];
+      s.r += (s.maxR - s.r) * Math.min(1, dt * 8.5);
+      s.life -= dt * 1.9;
+      if (s.life <= 0) shockwaves.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.y -= 42 * dt;
+      pp.life -= dt * 1.15;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    // HUD updates
+    scoreEl.textContent = `SCORE: ${score.toLocaleString()}`;
+    comboEl.textContent = `GRAZE COMBO x${combo}${combo >= 5 ? ' 🔥' : ''}`;
+    const pct = isFrozen ? 0 : Math.round(timeScale * 100);
+    timeEl.textContent = isFrozen ? '❄️ TIME FROZEN: 0%' : `⚡ TIME FLOW: ${pct}%`;
+    ruleBanner.classList.toggle('frozen', isFrozen);
+    ruleBanner.textContent = isFrozen
+      ? '❄️ TIME FROZEN — ALL BULLETS SUSPENDED IN MID-AIR ❄️'
+      : '⚡ MOVE = TIME FLOWS • STOP = BULLETS FREEZE ⚡';
+    const hearts = '♥'.repeat(Math.max(0, player.hp)) + '♡'.repeat(Math.max(0, 3 - player.hp));
+    hpEl.textContent = player.nova >= 100
+      ? `💥 NOVA: READY [SPACE / CLICK] • ${hearts}`
+      : `NOVA: ${Math.floor(player.nova)}% • ${hearts}`;
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0.3) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+
+    const isFrozen = timeScale < 0.08;
+    // Deep cyber-chrono background
+    ctx.fillStyle = isFrozen ? '#040b1d' : '#050611';
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+
+    // Perspective / Chrono Grid
+    const gridStep = 56;
+    ctx.strokeStyle = isFrozen ? 'rgba(56, 189, 248, 0.16)' : 'rgba(120, 119, 198, 0.09)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = (clock * 18 * timeScale) % gridStep; x < W; x += gridStep) {
+      ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    }
+    for (let y = (clock * 18 * timeScale) % gridStep; y < H; y += gridStep) {
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+
+    // Arena Neon Border
+    ctx.strokeStyle = isFrozen ? 'rgba(125, 211, 252, 0.65)' : 'rgba(0, 245, 212, 0.28)';
+    ctx.lineWidth = isFrozen ? 4 : 2;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+
+    // Shockwaves
+    for (const s of shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 3.5;
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Player Chrono Blades
+    for (const bl of blades) {
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+      ctx.rotate(bl.ang);
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = '#00f5d4';
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(-9, 5);
+      ctx.lineTo(-5, 0);
+      ctx.lineTo(-9, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Enemy Turret Emitters
+    for (const e of enemies) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.phase * 0.7);
+      ctx.shadowBlur = 22;
+      ctx.shadowColor = e.color;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const sides = e.kind + 4;
+      for (let k = 0; k < sides; k++) {
+        const a = (k * Math.PI * 2) / sides;
+        const px = Math.cos(a) * e.r;
+        const py = Math.sin(a) * e.r;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Bullets (with frozen vector ticks when Time is Frozen!)
+    for (const b of bullets) {
+      ctx.save();
+      ctx.shadowBlur = isFrozen ? 18 : 12;
+      ctx.shadowColor = isFrozen ? '#7dd3fc' : b.color;
+
+      if (isFrozen) {
+        // Show suspended velocity vector line & frost halo so viewers SEE bullets frozen mid-flight!
+        const ang = Math.atan2(b.vy, b.vx);
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x + Math.cos(ang) * 18, b.y + Math.sin(ang) * 18);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Player Afterimage Trail
+    for (const t of player.trail) {
+      ctx.save();
+      ctx.globalAlpha = t.life * 1.4;
+      ctx.fillStyle = '#00f5d4';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, player.r * (t.life / 0.32), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Player Core + Graze / Nova Charge Ring
+    if (running) {
+      ctx.save();
+      // Outer Graze Range + Nova Meter Arc
+      ctx.strokeStyle = 'rgba(0, 245, 212, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r + 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Nova charge progress arc
+      ctx.strokeStyle = player.nova >= 100 ? '#ffbe0b' : '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r + 8, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * player.nova) / 100);
+      ctx.stroke();
+
+      if (player.invuln <= 0 || Math.floor(clock * 16) % 2 === 0) {
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#00f5d4';
+        ctx.fillStyle = '#00f5d4';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating Callout Popups
+    for (const pp of popups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, pp.life));
+      ctx.font = `900 ${pp.size}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = pp.color;
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y);
+      ctx.restore();
+    }
+
+    // Frozen Chrono Vignette Overlay
+    if (isFrozen || freezeFlash > 0) {
+      const alpha = Math.max(isFrozen ? 0.22 : 0, freezeFlash * 0.28);
+      const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(1, `rgba(56, 189, 248, ${alpha})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  startBtn.addEventListener('click', () => {
+    ensureAudio();
+    initGame();
+  });
+
+  if (SHOWCASE) {
+    initGame();
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
