@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Prompt Arcade — 1 Sentence → 1 Playable Game Every Day</title>
+  <meta name="description" content="1 sentence into AI → 1 playable HTML5 arcade game every day. Play Neon Merge Defense, Recoil Only & Star Catcher instantly in your browser and pitch tomorrow's game!" />
+  <link rel="icon" type="image/png" href="avatar.png" />
+
+  <!-- OpenGraph & X Large Preview Card -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mert-filinta-dev.github.io/one-prompt-arcade/" />
+  <meta property="og:title" content="One Prompt Arcade — 1 Sentence → 1 Playable Game" />
+  <meta property="og:description" content="Zero hand-written code. Play every daily AI-built arcade game free in your browser — and vote what gets built tomorrow!" />
+  <meta property="og:image" content="https://mert-filinta-dev.github.io/one-prompt-arcade/banner-hype.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@OnePromptArcade" />
+  <meta name="twitter:title" content="One Prompt Arcade 🕹️ Play All Daily AI Games Free" />
+  <meta name="twitter:description" content="1 sentence → 1 playable browser game every day. Play live now & drop your 1-sentence idea for tomorrow!" />
+  <meta name="twitter:image" content="https://mert-filinta-dev.github.io/one-prompt-arcade/banner-hype.png" />
+
+  <style>
+    :root {
+      --bg: #050713;
+      --bg2: #0a0f25;
+      --card: rgba(13, 19, 44, 0.86);
+      --border: rgba(92, 168, 255, 0.25);
+      --cyan: #00f5d4;
+      --pink: #ff2e88;
+      --gold: #ffbe0b;
+      --violet: #9d6bff;
+      --text: #f1f5ff;
+      --muted: #98a8d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(157, 107, 255, 0.18), transparent 42%),
+        radial-gradient(circle at 84% 18%, rgba(0, 245, 212, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(255, 46, 136, 0.14), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .grid-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(88, 166, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 166, 255, 0.05) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 90%);
+    }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    /* Top Nav */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      text-decoration: none; color: var(--text);
+    }
+    .brand img {
+      width: 44px; height: 44px; border-radius: 11px;
+      border: 1px solid rgba(255, 190, 11, 0.45);
+      box-shadow: 0 0 18px rgba(255, 46, 136, 0.28);
+    }
+    .brand-title { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 0.78rem; color: var(--cyan); font-weight: 600; }
+
+    .x-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.16), rgba(157, 107, 255, 0.22));
+      border: 1px solid rgba(0, 245, 212, 0.48);
+      color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.9rem;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .x-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.35);
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 46px 12px 34px;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px solid rgba(0, 245, 212, 0.38);
+      color: var(--cyan); font-size: 0.78rem; font-weight: 800;
+      letter-spacing: 1px; text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.3); }
+    }
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.8px;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(90deg, var(--cyan), var(--gold), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 680px; margin: 0 auto 28px;
+      color: var(--muted); font-size: 1.08rem;
+    }
+
+    /* Interactive 1-Sentence Pitch Box */
+    .pitch-box {
+      max-width: 720px; margin: 0 auto 14px;
+      background: rgba(11, 17, 40, 0.92);
+      border: 1px solid rgba(157, 107, 255, 0.42);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.45), 0 0 28px rgba(157, 107, 255, 0.16);
+    }
+    .pitch-label {
+      text-align: left; font-size: 0.8rem; font-weight: 700;
+      color: var(--gold); margin: 0 4px 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pitch-row {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .pitch-input {
+      flex: 1 1 280px;
+      background: rgba(4, 7, 19, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+    }
+    .pitch-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.18); }
+    .pitch-submit {
+      padding: 12px 20px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+      color: #fff; font-weight: 800; font-size: 0.95rem;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      white-space: nowrap;
+    }
+    .pitch-submit:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+    /* Game Grid */
+    .section-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin: 36px 0 18px; flex-wrap: wrap; gap: 8px;
+    }
+    .section-head h2 { font-size: 1.45rem; font-weight: 800; }
+    .section-head span { font-size: 0.88rem; color: var(--muted); }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 245, 212, 0.55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 26px rgba(0, 245, 212, 0.14);
+    }
+    .card.featured {
+      border-color: rgba(255, 190, 11, 0.55);
+      box-shadow: 0 0 30px rgba(255, 190, 11, 0.12);
+    }
+    .thumb-wrap {
+      position: relative; aspect-ratio: 16 / 9; background: #040611; overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.3s ease;
+    }
+    .card:hover .thumb-wrap img { transform: scale(1.04); }
+    .day-badge {
+      position: absolute; top: 12px; left: 12px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(5, 7, 19, 0.88);
+      border: 1px solid rgba(0, 245, 212, 0.5);
+      color: var(--cyan); font-weight: 800; font-size: 0.75rem;
+      backdrop-filter: blur(6px);
+    }
+    .hot-badge {
+      position: absolute; top: 12px; right: 12px;
+      padding: 5px 11px; border-radius: 999px;
+      background: linear-gradient(135deg, #ffbe0b, #ff2e88);
+      color: #090b16; font-weight: 900; font-size: 0.73rem;
+    }
+    .card-body {
+      padding: 18px; display: flex; flex-direction: column; flex: 1;
+    }
+    .card-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; }
+    .prompt-quote {
+      font-size: 0.88rem; color: #d5e0ff;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--violet);
+      padding: 8px 11px; border-radius: 0 10px 10px 0;
+      margin-bottom: 14px;
+      font-style: italic;
+    }
+    .tags {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;
+    }
+    .tag {
+      font-size: 0.73rem; font-weight: 700; color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .actions {
+      margin-top: auto;
+      display: flex; gap: 10px;
+    }
+    .btn-play {
+      flex: 1;
+      padding: 11px 14px; border-radius: 12px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--cyan), #00b4d8);
+      color: #041019; font-weight: 900; font-size: 0.92rem;
+      text-align: center; text-decoration: none;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .btn-play:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-tab {
+      padding: 11px 13px; border-radius: 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.86rem;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-tab:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* In-Page Arcade Cabinet Modal */
+    #cabinetModal {
+      display: none;
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 5, 14, 0.92);
+      backdrop-filter: blur(8px);
+      flex-direction: column;
+      padding: 14px;
+    }
+    #cabinetModal.open { display: flex; }
+    .cab-bar {
+      max-width: 1240px; width: 100%; margin: 0 auto 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .cab-title { font-weight: 800; font-size: 1.05rem; color: var(--cyan); }
+    .cab-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cab-btn {
+      padding: 7px 13px; border-radius: 10px; cursor: pointer;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text); font-weight: 700; font-size: 0.82rem; text-decoration: none;
+    }
+    .cab-btn:hover { border-color: var(--cyan); }
+    .cab-btn.close { background: rgba(255, 46, 136, 0.2); border-color: rgba(255, 46, 136, 0.5); }
+    .cab-frame-wrap {
+      flex: 1; max-width: 1240px; width: 100%; margin: 0 auto;
+      border-radius: 16px; overflow: hidden;
+      border: 2px solid rgba(0, 245, 212, 0.45);
+      box-shadow: 0 0 40px rgba(0, 245, 212, 0.18);
+      background: #000;
+    }
+    #cabinetFrame { width: 100%; height: 100%; border: none; display: block; }
+
+    footer {
+      text-align: center; margin-top: 56px; padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted); font-size: 0.86rem;
+    }
+    footer a { color: var(--cyan); text-decoration: none; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="wrap">
+    <header>
+      <a class="brand" href="https://x.com/OnePromptArcade" target="_blank" rel="noopener">
+        <img src="avatar.png" alt="One Prompt Arcade logo" />
+        <div>
+          <div class="brand-title">ONE PROMPT ARCADE</div>
+          <div class="brand-sub">@OnePromptArcade • 0 Lines Hand-Coded</div>
+        </div>
+      </a>
+      <a class="x-btn" href="https://x.com/OnePromptArcade" target="_blank" rel="noopener">
+        🕹️ Follow Daily Drops on X →
+      </a>
+    </header>
+
+    <section class="hero">
+      <div class="live-pill"><span class="dot"></span> Daily AI Game Challenge • Live</div>
+      <h1>1 Sentence Into AI.<br><span class="grad">1 Playable Game Every Day.</span></h1>
+      <p>Every game below was generated from a single prompt idea—zero engines, zero downloads. Click any cabinet to play instantly in your browser, then pitch tomorrow's mechanic!</p>
+
+      <div class="pitch-box">
+        <div class="pitch-label">
+          <span>⚡ PITCH TOMORROW'S GAME (TOP REPLY GETS BUILT & CREDITED)</span>
+          <span>1 sentence max</span>
+        </div>
+        <form class="pitch-row" id="pitchForm">
+          <input
+            type="text"
+            id="pitchInput"
+            class="pitch-input"
+            maxlength="180"
+            placeholder='e.g. "2D neon bullet-hell where bullets freeze whenever you stop moving"'
+          />
+          <button type="submit" class="pitch-submit">Post Idea to @OnePromptArcade →</button>
+        </form>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <h2>🔥 Playable Arcade Cabinets</h2>
+      <span>Desktop & Mobile • Instant HTML5 Canvas + Web Audio</span>
+    </div>
+
+    <section class="games-grid">
+      <!-- DAY 03 -->
+      <article class="card featured">
+        <div class="thumb-wrap" onclick="openCabinet('Neon Merge Defense v3.0', 'https://mert-filinta-dev.github.io/neon-merge-defense/', 'https://x.com/OnePromptArcade/status/2130952342401151043')">
+          <img src="daily-games/day-03-neon-merge-defense/cover.png" alt="Neon Merge Defense gameplay cover" />
+          <span class="day-badge">DAY 03</span>
+          <span class="hot-badge">★ FEATURED</span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Neon Merge Defense v3.0</h3>
+          <div class="prompt-quote">"Neon Merge + Idle Tower Defense with 12 evolving turrets, synthwave audio &amp; boss waves"</div>
+          <div class="tags">
+            <span class="tag">Merge + Tower Defense</span>
+            <span class="tag">12 Turret Tiers</span>
+            <span class="tag">Boss Waves</span>
+            <span class="tag">Mobile + Desktop</span>
+          </div>
+          <div class="actions">
+            <button class="btn-play" onclick="openCabinet('Neon Merge Defense v3.0', 'https://mert-filinta-dev.github.io/neon-merge-defense/', 'https://x.com/OnePromptArcade/status/2130952342401151043')">▶ PLAY INSTANTLY</button>
+            <a class="btn-tab" href="https://mert-filinta-dev.github.io/neon-merge-defense/" target="_blank" rel="noopener" title="Open in full tab">↗ Full</a>
+            <a class="btn-tab" href="https://x.com/OnePromptArcade/status/2130952342401151043" target="_blank" rel="noopener" title="View X post">𝕏</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- DAY 02 -->
+      <article class="card">
+        <div class="thumb-wrap" onclick="openCabinet('Recoil Only (Day 02)', 'daily-games/day-02-recoil-only/index.html', 'https://x.com/OnePromptArcade/status/2130347581846745310')">
+          <img src="daily-games/day-02-recoil-only/cover.png" alt="Recoil Only gameplay cover" />
+          <span class="day-badge">DAY 02</span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Recoil Only</h3>
+          <div class="prompt-quote">"A neon arena shooter where you have NO movement keys — only your gun's recoil blasts you around"</div>
+          <div class="tags">
+            <span class="tag">Physics Shooter</span>
+            <span class="tag">Mouse / Touch Only</span>
+            <span class="tag">Combo Arena</span>
+          </div>
+          <div class="actions">
+            <button class="btn-play" onclick="openCabinet('Recoil Only (Day 02)', 'daily-games/day-02-recoil-only/index.html', 'https://x.com/OnePromptArcade/status/2130347581846745310')">▶ PLAY INSTANTLY</button>
+            <a class="btn-tab" href="daily-games/day-02-recoil-only/" target="_blank" rel="noopener" title="Open in full tab">↗ Full</a>
+            <a class="btn-tab" href="https://x.com/OnePromptArcade/status/2130347581846745310" target="_blank" rel="noopener" title="View X post">𝕏</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- DAY 01 -->
+      <article class="card">
+        <div class="thumb-wrap" onclick="openCabinet('Star Catcher: 5 Worlds (Day 01)', 'daily-games/day-01-star-catcher/index.html', 'https://x.com/OnePromptArcade/status/2130060933028327646')">
+          <img src="daily-games/day-01-star-catcher/cover.png" alt="Star Catcher: 5 Worlds gameplay cover" />
+          <span class="day-badge">DAY 01</span>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Star Catcher: 5 Worlds</h3>
+          <div class="prompt-quote">"5 cosmic worlds, 5 UFO bosses, lasers, and a black hole that pulls your ship toward the center"</div>
+          <div class="tags">
+            <span class="tag">Cosmic Arcade</span>
+            <span class="tag">5 Boss Fights</span>
+            <span class="tag">Black Hole Physics</span>
+          </div>
+          <div class="actions">
+            <button class="btn-play" onclick="openCabinet('Star Catcher: 5 Worlds (Day 01)', 'daily-games/day-01-star-catcher/index.html', 'https://x.com/OnePromptArcade/status/2130060933028327646')">▶ PLAY INSTANTLY</button>
+            <a class="btn-tab" href="daily-games/day-01-star-catcher/" target="_blank" rel="noopener" title="Open in full tab">↗ Full</a>
+            <a class="btn-tab" href="https://x.com/OnePromptArcade/status/2130060933028327646" target="_blank" rel="noopener" title="View X post">𝕏</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      Built live every day by <a href="https://x.com/OnePromptArcade" target="_blank" rel="noopener">@OnePromptArcade</a> • Reply to any post on X with a 1-sentence game idea to get built next!
+    </footer>
+  </div>
+
+  <!-- Embedded Arcade Cabinet Modal -->
+  <div id="cabinetModal" role="dialog" aria-modal="true">
+    <div class="cab-bar">
+      <div class="cab-title" id="cabTitle">🕹️ Playing...</div>
+      <div class="cab-controls">
+        <a class="cab-btn" id="cabPitchBtn" href="https://x.com/intent/tweet?text=%40OnePromptArcade%20My%201-sentence%20game%20idea%20for%20tomorrow%3A%20" target="_blank" rel="noopener">💡 Pitch Next Game on X</a>
+        <a class="cab-btn" id="cabFullBtn" href="#" target="_blank" rel="noopener">↗ New Tab</a>
+        <button class="cab-btn" onclick="fullscreenCabinet()">⛶ Fullscreen</button>
+        <button class="cab-btn close" onclick="closeCabinet()">✕ Close</button>
+      </div>
+    </div>
+    <div class="cab-frame-wrap" id="cabWrap">
+      <iframe id="cabinetFrame" src="about:blank" allow="autoplay; fullscreen; gamepad"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById('cabinetModal');
+    const frame = document.getElementById('cabinetFrame');
+    const cabTitle = document.getElementById('cabTitle');
+    const cabFullBtn = document.getElementById('cabFullBtn');
+
+    function openCabinet(title, url) {
+      cabTitle.textContent = '🕹️ ' + title;
+      cabFullBtn.href = url;
+      frame.src = url;
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => frame.focus(), 120);
+    }
+
+    function closeCabinet() {
+      frame.src = 'about:blank';
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function fullscreenCabinet() {
+      const wrap = document.getElementById('cabWrap');
+      if (wrap.requestFullscreen) wrap.requestFullscreen();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeCabinet();
+    });
+
+    document.getElementById('pitchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idea = document.getElementById('pitchInput').value.trim();
+      const text = idea
+        ? `@OnePromptArcade Here is my 1-sentence game idea for tomorrow: "${idea}" 🕹️`
+        : `@OnePromptArcade Here is my 1-sentence game idea for tomorrow: `;
+      window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    });
+  </script>
+</body>
+</html>
